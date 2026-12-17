@@ -129,6 +129,33 @@ try:
     )
 
     st.plotly_chart(fig_summary, use_container_width=True)
+    # Grafik distribusi kedalaman gempa
+st.subheader("Distribusi Gempa Berdasarkan Kedalaman")
+
+fig_depth = px.bar(
+    df_depth_summary,
+    x="depth_category",
+    y="total_events",
+    color="depth_category",
+    text="total_events",
+    labels={
+        "depth_category": "Kategori Kedalaman",
+        "total_events": "Jumlah Gempa"
+    },
+    title="Jumlah Gempa Berdasarkan Kategori Kedalaman"
+)
+
+st.plotly_chart(fig_depth, use_container_width=True)
+
+# Tabel ringkasan kedalaman
+st.subheader("Statistik Kedalaman Gempa")
+
+st.dataframe(
+    df_depth_summary[
+        ["depth_category", "total_events", "average_magnitude"]
+    ],
+    use_container_width=True
+)
 
     # Peta lokasi gempa
     st.subheader("Peta Persebaran Gempa")
