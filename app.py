@@ -41,12 +41,16 @@ def load_data():
             text("SELECT * FROM public.earthquakes_summary"),
             conn
         )
+        df_depth_summary = pd.read_sql(
+            text("SELECT * FROM public.earthquakes_depth_summary"),
+            conn
+        )
 
-    return df_clean, df_summary
+    return df_clean, df_summary, df_depth_summary
 
 
 try:
-    df_clean, df_summary = load_data()
+    df_clean, df_summary, df_depth_summary = load_data()
 
     if df_clean.empty:
         st.warning("Belum ada data gempa.")
@@ -65,6 +69,20 @@ try:
 
     search_place = st.sidebar.text_input("Cari Lokasi Gempa")
 
+        # Membuat kategori magnitudo
+    df_clean["magnitude_category"] = pd.cut(
+        df_clean["magnitude"],
+        bins=[-float("inf"), 3, 4, 5, float("inf")],
+        labels=["Minor", "Light", "Moderate", "Strong"],
+        right=False
+    )
+    
+    # Filter kategori magnitudo
+    magnitude_category = st.sidebar.selectbox(
+        "Kategori Magnitudo",
+        ["Semua Kategori", "Minor", "Light", "Moderate", "Strong"]
+    )
+
     df_filtered = df_clean[
         df_clean["magnitude"].fillna(0) >= min_magnitude
     ]
@@ -74,6 +92,10 @@ try:
             df_filtered["place"].str.contains(
                 search_place, case=False, na=False
             )
+        ]
+    if magnitude_category != "Semua Kategori":
+        df_filtered = df_filtered[
+            df_filtered["magnitude_category"] == magnitude_category
         ]
 
     # Ringkasan KPI
