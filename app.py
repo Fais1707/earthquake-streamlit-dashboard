@@ -13,6 +13,7 @@ st.set_page_config(
 st.title("🌍 Earthquake Monitoring Dashboard")
 st.caption("Dashboard pemantauan data gempa bumi dari USGS")
 
+
 # Koneksi ke Supabase
 @st.cache_resource
 def get_engine():
@@ -41,6 +42,7 @@ def load_data():
             text("SELECT * FROM public.earthquakes_summary"),
             conn
         )
+
         df_depth_summary = pd.read_sql(
             text("SELECT * FROM public.earthquakes_depth_summary"),
             conn
@@ -56,7 +58,7 @@ try:
         st.warning("Belum ada data gempa.")
         st.stop()
 
-    # Filter magnitudo
+    # Filter Data
     st.sidebar.header("Filter Data")
 
     min_magnitude = st.sidebar.slider(
@@ -69,20 +71,21 @@ try:
 
     search_place = st.sidebar.text_input("Cari Lokasi Gempa")
 
-        # Membuat kategori magnitudo
+    # Membuat kategori magnitudo
     df_clean["magnitude_category"] = pd.cut(
         df_clean["magnitude"],
         bins=[-float("inf"), 3, 4, 5, float("inf")],
         labels=["Minor", "Light", "Moderate", "Strong"],
         right=False
     )
-    
+
     # Filter kategori magnitudo
     magnitude_category = st.sidebar.selectbox(
         "Kategori Magnitudo",
         ["Semua Kategori", "Minor", "Light", "Moderate", "Strong"]
     )
 
+    # Menerapkan filter
     df_filtered = df_clean[
         df_clean["magnitude"].fillna(0) >= min_magnitude
     ]
@@ -93,6 +96,7 @@ try:
                 search_place, case=False, na=False
             )
         ]
+
     if magnitude_category != "Semua Kategori":
         df_filtered = df_filtered[
             df_filtered["magnitude_category"] == magnitude_category
@@ -102,13 +106,17 @@ try:
     col1, col2, col3 = st.columns(3)
 
     col1.metric("Total Gempa", f"{len(df_filtered):,}")
+
     col2.metric(
         "Rata-rata Magnitudo",
         f"{df_filtered['magnitude'].mean():.2f}"
+        if not df_filtered.empty else "-"
     )
+
     col3.metric(
         "Magnitudo Terbesar",
         f"{df_filtered['magnitude'].max():.2f}"
+        if not df_filtered.empty else "-"
     )
 
     st.divider()
@@ -129,33 +137,34 @@ try:
     )
 
     st.plotly_chart(fig_summary, use_container_width=True)
-    # Grafik distribusi kedalaman gempa
-st.subheader("Distribusi Gempa Berdasarkan Kedalaman")
 
-fig_depth = px.bar(
-    df_depth_summary,
-    x="depth_category",
-    y="total_events",
-    color="depth_category",
-    text="total_events",
-    labels={
-        "depth_category": "Kategori Kedalaman",
-        "total_events": "Jumlah Gempa"
-    },
-    title="Jumlah Gempa Berdasarkan Kategori Kedalaman"
-)
+    # Grafik distribusi kedalaman
+    st.subheader("Distribusi Gempa Berdasarkan Kedalaman")
 
-st.plotly_chart(fig_depth, use_container_width=True)
+    fig_depth = px.bar(
+        df_depth_summary,
+        x="depth_category",
+        y="total_events",
+        color="depth_category",
+        text="total_events",
+        labels={
+            "depth_category": "Kategori Kedalaman",
+            "total_events": "Jumlah Gempa"
+        },
+        title="Jumlah Gempa Berdasarkan Kategori Kedalaman"
+    )
 
-# Tabel ringkasan kedalaman
-st.subheader("Statistik Kedalaman Gempa")
+    st.plotly_chart(fig_depth, use_container_width=True)
 
-st.dataframe(
-    df_depth_summary[
-        ["depth_category", "total_events", "average_magnitude"]
-    ],
-    use_container_width=True
-)
+    # Tabel ringkasan kedalaman
+    st.subheader("Statistik Kedalaman Gempa")
+
+    st.dataframe(
+        df_depth_summary[
+            ["depth_category", "total_events", "average_magnitude"]
+        ],
+        use_container_width=True
+    )
 
     # Peta lokasi gempa
     st.subheader("Peta Persebaran Gempa")
@@ -171,7 +180,7 @@ st.dataframe(
         size="magnitude"
     )
 
-    # Tabel data
+    # Tabel data gempa
     st.subheader("Data Gempa Terbaru")
 
     st.dataframe(
